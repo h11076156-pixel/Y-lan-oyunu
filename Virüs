@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MacroDroid Stres Testi Raporu — ZORT_LOG</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --card: #13171d;
+      --border: #262d38;
+      --accent: #ff3b3b;
+      --accent-soft: rgba(255, 59, 59, 0.14);
+      --ok: #2ecc71;
+      --warn: #f39c12;
+      --text: #e6edf3;
+      --muted: #8b949e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: filter 0.05s;
+    }
+
+    body.sim-shake {
+      animation: chaosShake 0.12s infinite;
+    }
+
+    body.glitch-invert {
+      filter: invert(1) hue-rotate(180deg) contrast(1.4);
+    }
+
+    @keyframes chaosShake {
+      0% { transform: translate(0px, 0px) skewX(0deg); }
+      20% { transform: translate(-4px, 2px) skewX(-1.5deg); }
+      40% { transform: translate(4px, -2px) skewX(1.5deg); }
+      60% { transform: translate(-3px, -3px) skewX(0deg); }
+      80% { transform: translate(3px, 3px) skewX(-1deg); }
+      100% { transform: translate(0px, 0px) skewX(0deg); }
+    }
+
+    /* Işık Patlaması Katmanı */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 9999;
+      transition: opacity 0.06s ease-out;
+    }
+
+    .flash-white {
+      background: radial-gradient(circle, #ffffff 10%, rgba(255, 255, 255, 0.85) 60%, rgba(255, 59, 59, 0.6) 100%);
+      opacity: 0.92;
+    }
+
+    .flash-red {
+      background: rgba(255, 20, 20, 0.65);
+      opacity: 0.85;
+    }
+
+    /* Sahte Kasma / Donma Göstergesi */
+    .lag-banner {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      background: #ff1e1e;
+      color: #fff;
+      font-weight: bold;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      z-index: 10000;
+      box-shadow: 0 0 18px rgba(255, 0, 0, 0.8);
+    }
+
+    .lag-banner.active {
+      display: block;
+    }
+
+    /* Sahte Trol Uyarı Pencereleri */
+    .fake-popup {
+      position: fixed;
+      background: #181c24;
+      border: 2px solid var(--accent);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 9998;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85);
+      max-width: 260px;
+      pointer-events: none;
+    }
+
+    .fake-popup strong {
+      color: var(--accent);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1b1114, #13171d);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 0 24px rgba(255, 59, 59, 0.15);
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: #1c222b;
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.start-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.stop-btn {
+      background: #232a35;
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    button.json-btn {
+      background: #161b22;
+      color: #79c0ff;
+      border-color: #30363d;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #fff;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    ul { list-style: none; }
+
+    li {
+      padding: 7px 0;
+      border-bottom: 1px solid #1e242d;
+      font-size: 14px;
+    }
+
+    li:last-child { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .tag-danger { background: var(--accent-soft); color: var(--accent); }
+    .tag-ok { background: rgba(46, 204, 113, 0.15); color: var(--ok); }
+    .tag-warn { background: rgba(243, 156, 18, 0.15); color: var(--warn); }
+
+    .note {
+      background: #171c24;
+      border-left: 3px solid var(--warn);
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #d0d7de;
+      margin-top: 10px;
+    }
+
+    .sim-box {
+      display: none;
+      background: #090b0e;
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .sim-box.active { display: block; }
+
+    .junk-box {
+      background: #12151c;
+      border: 1px solid #ff5555;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #ffa657;
+      word-break: break-all;
+    }
+
+    .sim-log {
+      font-size: 12px;
+      color: #ff7b72;
+      max-height: 170px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+
+    .sim-log div {
+      padding: 3px 0;
+      border-bottom: 1px solid #161a20;
+    }
+
+    pre {
+      display: none;
+      background: #090b0e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #a5d6ff;
+    }
+
+    pre.open { display: block; }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="lag-banner" id="lagBanner">FPS: 3 // SYSTEM UI YANIT VERMİYOR...</div>
+
+  <div class="container">
+    <header>
+      <span class="badge" id="statusBadge">DURUM: PSEUDO-PANIC // BEKLEMEDE</span>
+      <h1>Android MacroDroid Stres Testi Raporu</h1>
+      <div class="meta">
+        Kayıt Dosyası: <strong>XRecorder_20261202_02.mp4</strong> • Süre: <strong>78.23 sn</strong> • Araç: <strong>MacroDroid</strong>
+      </div>
+
+      <div class="controls">
+        <button class="start-btn" id="startBtn" onclick="startSim()">▶ Makroyu Başlat (Kaos Modu)</button>
+        <button class="stop-btn" id="stopBtn" onclick="stopSim()">■ Durdur &amp; Temizle</button>
+        <button class="json-btn" onclick="toggleJson()">{ } Ham JSON Çıktısı</button>
+      </div>
+
+      <div class="sim-box" id="simBox">
+        <div>
+          <strong>Kaos Simülasyonu Aktif</strong> — Kuyruk: <span id="simCount">0</span> | Sahte CPU Yükü: <span id="cpuLoad">%12</span>
+        </div>
+        <div class="junk-box" id="junkOutput">100 Harflik Karışık Metin: —</div>
+        <div class="sim-log" id="simLog"></div>
+      </div>
+
+      <pre id="jsonBox">{
+  "session_type": "android_macro_stress_test",
+  "automation_tool": "MacroDroid",
+  "recording_file": "XRecorder_20261202_02.mp4",
+  "duration_seconds": 78.229,
+  "macro_profile": {
+    "action_count": 130,
+    "variable_count": 22,
+    "constraints": "none",
+    "intentional_error_injection": {
+      "enabled": true,
+      "method": "unreadable_or_invalid_file_read",
+      "purpose": "increase_system_overhead_and_stalling"
+    },
+    "auto_clicker_impact": {
+      "trigger_threshold_approx": 10,
+      "behavior": "rapid_ui_queue_saturation_and_crash"
+    }
+  },
+  "system_behavior": {
+    "state_classification": "pseudo_panic",
+    "true_kernel_panic": false,
+    "root_cause": [
+      "user_space_process_and_queue_saturation",
+      "cpu_gpu_thrashing_from_unconstrained_actions",
+      "lingering_background_tasks_and_variables"
+    ],
+    "observed_symptoms": [
+      "repeated_sistemin_gidiyor_alerts",
+      "overlapping_prank_dialogs_and_ui_click_text_placeholder",
+      "file_read_failed_errors",
+      "screen_blackouts",
+      "dropped_or_unrendered_animations",
+      "delayed_touch_and_ui_responsiveness"
+    ],
+    "recovery_mode_note": "ineffective_during_active_bootloop_requires_clean_start"
+  },
+  "hardware_risk": {
+    "permanent_hardware_damage_likely": false,
+    "temporary_risks": [
+      "system_ui_freeze",
+      "forced_reboot_or_bootloop",
+      "high_input_lag"
+    ]
+  }
+}</pre>
+    </header>
+
+    <div class="grid">
+      <div class="stat">
+        <div class="stat-label">Toplam Eylem</div>
+        <div class="stat-value">130</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Değişken Sayısı</div>
+        <div class="stat-value">22</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Kısıtlama</div>
+        <div class="stat-value">YOK</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Auto-Clicker Eşiği</div>
+        <div class="stat-value">~10 Tık</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kasıtlı Hata &amp; Yük Profili</h2>
+      <ul>
+        <li><strong>Dosya Okuma Sabotajı:</strong> <span class="tag tag-danger">AKTİF</span> — Okunamayan/bozuk dosya hedefi verilerek sistemin hata üretip takılması sağlandı.</li>
+        <li><strong>Otomatik Tıklayıcı Etkisi:</strong> Yaklaşık <strong>10 tıklama</strong> sonrası arayüz kuyruğu tamamen dolup cihazı kilitledi.</li>
+        <li><strong>Gerçek Kernel Panic:</strong> <span class="tag tag-ok">HAYIR</span> — Çökme çekirdek seviyesinde değil, kullanıcı alanı (System UI) boğulması kaynaklı.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Gözlemlenen Belirtiler &amp; Kök Nedenler</h2>
+      <ul>
+        <li><strong>Sürekli Uyarı Akışı:</strong> Ekranda ardı arkası kesilmeyen <code>"sistemin gidiyor"</code> mesajları.</li>
+        <li><strong>Üst Üste Binen Diyaloglar:</strong> Trol uyarı pencereleri ve ham <code>{ui_click_text}</code> yer tutucusunun ekrana sızması.</li>
+        <li><strong>Görsel Takılmalar:</strong> Anlık ekran kararmaları, atlanan/çizilemeyen animasyonlar ve geciken dokunmatik tepkileri.</li>
+        <li><strong>Sönmeyen Kuyruk:</strong> İşlemler bitmiş görünse bile arkada kalan değişken ve görevlerin sistemi yormaya devam etmesi.</li>
+      </ul>
+      <div class="note">
+        <strong>Recovery Modu Notu:</strong> Aktif bootloop döngüsü sırasında tuş kombinasyonu ile Recovery moduna girilemez; yalnızca cihaz temiz bir normal başlatma sürecine girerken müdahale edilebilir.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Donanım Riski Değerlendirmesi</h2>
+      <ul>
+        <li><strong>Kalıcı Donanım Hasarı İhtimali:</strong> <span class="tag tag-ok">DÜŞÜK / YOK</span></li>
+        <li><strong>Geçici Etkiler:</strong> <span class="tag tag-warn">System UI Donması</span> <span class="tag tag-warn">Zorunlu Yeniden Başlatma</span> <span class="tag tag-warn">Yüksek Gecikme</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    let simTimer = null;
+    let flashTimer = null;
+    let count = 0;
+
+    const fakeEvents = [
+      'EYLEM #14: "sistemin gidiyor" uyarısı kuyruğa eklendi',
+      'HATA: Dosya okuma eylemi başarısız oldu (bozuk hedef)',
+      'DİYALOG: {ui_click_text} yer tutucusu arayüze sızdı',
+      'ANİMASYON: Çizim hattı dolu, kare atlandı',
+      'AUTO-CLICKER: 10+ tıklama sınırı aşıldı, ZORT!'
+    ];
+
+    function random100Letters() {
+      const letters = 'abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHİIJKLMNOÖPRSŞTUÜVYZ';
+      let result = '';
+      for (let i = 0; i < 100; i++) {
+        result += letters[Math.floor(Math.random() * letters.length)];
+      }
+      return result;
+    }
+
+    function triggerLightFlash() {
+      const overlay = document.getElementById('flashOverlay');
+      const isWhite = Math.random() > 0.35;
+      overlay.className = 'flash-overlay ' + (isWhite ? 'flash-white' : 'flash-red');
+
+      if (Math.random() > 0.6) {
+        document.body.classList.add('glitch-invert');
+      }
+
+      setTimeout(() => {
+        overlay.className = 'flash-overlay';
+        document.body.classList.remove('glitch-invert');
+      }, 90);
+    }
+
+    function simulateMicroLag() {
+      // Sayfa içi kasma hissi için kısa bir busy-loop + FPS uyarısı
+      const lagBanner = document.getElementById('lagBanner');
+      const fps = Math.floor(Math.random() * 5) + 1;
+      lagBanner.textContent = `FPS: ${fps} // SYSTEM UI KASIYOR (ZORT)...`;
+      lagBanner.classList.add('active');
+
+      const start = performance.now();
+      while (performance.now() - start < 75) {
+        // Kasıtlı mikro takılma simülasyonu
+      }
+    }
+
+    function spawnFakePopup(text) {
+      const existing = document.querySelectorAll('.fake-popup');
+      if (existing.length > 6) existing[0].remove();
+
+      const pop = document.createElement('div');
+      pop.className = 'fake-popup';
+      pop.style.top = Math.floor(Math.random() * 65 + 10) + '%';
+      pop.style.left = Math.floor(Math.random() * 55 + 5) + '%';
+      pop.innerHTML = `<strong>⚠ SİSTEMİN GİDİYOR</strong>${text.slice(0, 36)}...`;
+      document.body.appendChild(pop);
+    }
+
+    function push100Letters() {
+      const junk = random100Letters();
+      document.getElementById('junkOutput').textContent = '100 Harflik Karışık Metin: ' + junk;
+
+      const log = document.getElementById('simLog');
+      const line = document.createElement('div');
+      line.textContent = '100-HARF: ' + junk;
+      log.prepend(line);
+      return junk;
+    }
+
+    function startSim() {
+      document.getElementById('simBox').classList.add('active');
+      document.body.classList.add('sim-shake');
+      document.getElementById('statusBadge').textContent = 'DURUM: ZORT MODU // IŞIK & KASMA AKTİF';
+
+      const firstJunk = push100Letters();
+      triggerLightFlash();
+      spawnFakePopup(firstJunk);
+
+      if (simTimer) return;
+
+      simTimer = setInterval(() => {
+        count++;
+        document.getElementById('simCount').textContent = count;
+        document.getElementById('cpuLoad').textContent = '%' + Math.min(99, 65 + (count % 35));
+
+        const junk = push100Letters();
+        const log = document.getElementById('simLog');
+        const line = document.createElement('div');
+        line.textContent = fakeEvents[count % fakeEvents.length];
+        log.prepend(line);
+
+        if (count % 2 === 0) {
+          simulateMicroLag();
+          spawnFakePopup(junk);
+        }
+      }, 280);
+
+      flashTimer = setInterval(() => {
+        triggerLightFlash();
+      }, 450);
+    }
+
+    function stopSim() {
+      clearInterval(simTimer);
+      clearInterval(flashTimer);
+      simTimer = null;
+      flashTimer = null;
+
+      document.body.classList.remove('sim-shake', 'glitch-invert');
+      document.getElementById('flashOverlay').className = 'flash-overlay';
+      document.getElementById('lagBanner').classList.remove('active');
+      document.getElementById('statusBadge').textContent = 'DURUM: PSEUDO-PANIC // DURDURULDU';
+      document.querySelectorAll('.fake-popup').forEach(el => el.remove());
+    }
+
+    function toggleJson() {
+      document.getElementById('jsonBox').classList.toggle('open');
+    }
+  </script>
+</body>
+</html>
